@@ -158,6 +158,19 @@ elif [ "$1" = "client" ]; then
     coreUtilsFiles=$(findTestFiles ./packages/tests/src/core-utils)
 
     npm run mocha -- --timeout 30000 -c --exit --bail $libFiles $helperFiles $coreUtilsFiles
+elif [ "$1" = "e2e-player" ]; then
+    npm run build
+
+    (cd client/e2e && ../node_modules/.bin/wdio run ./wdio.local-test.conf.ts --spec ./src/suites-local/segment-validation.e2e-spec.ts)
+elif [ "$1" = "e2e-player-without-fix" ]; then
+    # The test has to fail without the line that loads the master playlist again
+    sed -i "/this.hls.levels.length === 0/d" client/src/standalone/player/src/shared/p2p-media-loader/hls-plugin.ts
+    (! grep -q "this.hls.levels.length === 0" client/src/standalone/player/src/shared/p2p-media-loader/hls-plugin.ts)
+
+    npm run build
+
+    (cd client/e2e && ../node_modules/.bin/wdio run ./wdio.local-test.conf.ts --spec ./src/suites-local/segment-validation.e2e-spec.ts --mochaOpts.grep "master playlist") 2>&1 | tee e2e.log
+    grep -q "Video did not play after the master playlist error" e2e.log
 elif [ "$1" = "cli-plugin" ]; then
     # Simulate HTML
     mkdir -p "./client/dist/en-US/"

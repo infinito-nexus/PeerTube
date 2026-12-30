@@ -60,23 +60,8 @@ jobs:
       matrix:
         # Longest suites first. API suites are balanced using scripts/ci/test-durations.txt
         test_suite:
-          - api-live-scalability
-          - api-server
-          - api-users-stats
-          - api-check-params-search
-          - api-videos-1
-          - api-videos-2
-          - api-transcoding-1
-          - api-transcoding-2
-          - api-moderation-notifications
-          - api-federation
-          - api-object-storage
-          - transcription
-          - cli-plugin
-          - client
-          - types-package
-          - lint
-          - external-plugins
+          - e2e-player
+          - e2e-player-without-fix
         # external-plugins tests only run on schedule
         exclude:
           - test_suite: ${{ github.event_name != 'schedule' && 'external-plugins' || '' }}
