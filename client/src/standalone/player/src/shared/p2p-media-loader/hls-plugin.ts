@@ -289,7 +289,14 @@ export class Html5Hlsjs {
       clearTimeout(this.networkRecoveryTimeout)
       this.networkRecoveryTimeout = setTimeout(() => {
         // startLoad() doesn't load the master playlist again
-        if (this.hls.levels.length === 0) this.hls.loadSource(this.hls.url)
+        if (this.hls.levels.length === 0) {
+          this.hls.loadSource(this.hls.url)
+
+          if (this.player.paused()) {
+            if (this.hlsjsConfig.autoStartLoad === false) this.videoElement.addEventListener('play', this.handlers.play)
+            return
+          }
+        }
 
         this.hls.startLoad()
       }, 1000)

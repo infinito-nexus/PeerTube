@@ -319,6 +319,43 @@ describe('Player segment validation', () => {
     expect(await browser.execute(() => document.querySelector('video').src)).toMatch(/^blob:/)
   })
 
+  it('Should not load segments before the video is played if the master playlist could not be loaded the first time', async function () {
+    this.timeout(120000)
+
+    const { playlistUrl } = videoJSON.streamingPlaylists[0]
+
+    function countRequests (filename: string) {
+      return browser.execute(filename => {
+        return performance.getEntriesByType('resource').filter(e => e.name.includes(filename)).length
+      }, filename)
+    }
+
+    const mock = await browser.mock(playlistUrl, { method: 'get' })
+    mock.respondOnce('Not found', { statusCode: 404, headers: { 'access-control-allow-origin': '*' } })
+
+    try {
+      await go(`/videos/embed/${videoUUID}?muted=1&warningTitle=0&peertubeLink=0`)
+      await browser.waitUntil(() => mock.calls.length !== 0, { timeout: 10000, timeoutMsg: 'Master playlist was not requested' })
+    } finally {
+      await mock.restore()
+    }
+
+    await browser.waitUntil(async () => {
+      return await countRequests(basename(playlistUrl)) >= 2
+    }, { timeout: 10000, timeoutMsg: 'Master playlist was not loaded again' })
+
+    await browser.pause(3000)
+    expect(await countRequests('-fragmented.mp4')).toBe(0)
+
+    await playerPage.playVideo()
+
+    await browser.waitUntil(async () => {
+      return (await playerPage.getWatchVideoPlayerCurrentTime()) >= 2
+    }, { timeout: 30000, timeoutMsg: 'Video did not play after the master playlist error' })
+
+    expect(await countRequests('-fragmented.mp4')).toBeGreaterThan(0)
+  })
+
   it('Should load valid segments from a redundancy mirror', async function () {
     this.timeout(120000)
 
