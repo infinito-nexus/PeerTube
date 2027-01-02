@@ -2173,7 +2173,7 @@
           "default": true
         },
         "remote_runners": {
-          "description": "Enable remote runners to transcode your videos If enabled, your instance won't transcode the videos itself At least 1 remote runner must be configured to transcode your videos",
+          "description": "Enable remote runners to transcode your videos If enabled, your instance won't transcode the videos itself At least 1 remote runner must be configured to transcode your videos The additional audio tracks of a video are always transcoded by your instance",
           "type": "object",
           "properties": {
             "enabled": {

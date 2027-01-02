@@ -169,6 +169,21 @@ describe('Test videos redundancy lifecycle', function () {
       expect(redundancies.streamingPlaylists[0].size).to.equal(totalVideoFiles + audioTrack.size)
     })
 
+    it('Should remove the outdated redundancy with a single database connection', async function () {
+      this.timeout(80000)
+
+      await killallServers([ servers[0] ])
+      await servers[0].run({ ...servers[0].configOverride, database: { pool: { max: 1 } } })
+
+      const { streamingPlaylists } = await servers[1].videos.get({ id: video1Server2.uuid })
+      const file = streamingPlaylists[0].files.find(f => f.resolution.id === VideoResolution.H_240P)
+
+      await servers[1].videos.removeHLSFile({ videoId: video1Server2.uuid, fileId: file.id })
+      await waitJobs(servers)
+
+      await check0PlaylistRedundancies(servers, video1Server2.uuid)
+    })
+
     after(async function () {
       await cleanupTests(servers)
     })
